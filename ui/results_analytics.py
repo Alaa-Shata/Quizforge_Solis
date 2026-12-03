@@ -1,10 +1,12 @@
 """QuizForge M4 Results History and Analytics interface."""
 
+from html import escape
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QTableWidget, QTableWidgetItem, QHeaderView, QDialog,
-    QGroupBox, QGridLayout, QMessageBox
+    QGroupBox, QGridLayout, QMessageBox, QScrollArea, QFrame
 )
 
 from services.results_service import ResultsService
@@ -15,45 +17,59 @@ class ResultsAnalyticsPage(QWidget):
         super().__init__(parent)
         self.service = service or ResultsService()
         self.setWindowTitle("QuizForge | Results & Analytics")
-        self.setMinimumSize(1000, 680)
+        self.setObjectName("ResultsPage")
         self.setStyleSheet("""
-            QWidget {
-                background: #f3f8fa;
-                color: #183746;
-                font-family: Segoe UI;
-                font-size: 13px;
+            QWidget#ResultsPage, QWidget#resultsContent {
+                background: #f4f8fb; color: #183746;
+                font-family: 'Segoe UI'; font-size: 13px;
             }
-            QLabel#title { font-size: 26px; font-weight: 700; color: #123d50; }
+            QLabel#title { font-size: 27px; font-weight: 800; color: #123d50; }
             QLabel#metric {
-                background: white; border: 1px solid #d8e8ed;
-                border-radius: 10px; padding: 14px;
-                font-size: 19px; font-weight: 700;
+                background: white; border: 1px solid #dce9ef;
+                border-radius: 14px; padding: 17px;
+                font-size: 23px; font-weight: 800; color: #147f91;
             }
+            QLabel#subtitle { color: #718894; font-size: 13px; padding-bottom: 4px; }
+            QLabel#chartEmpty { color: #8498a1; padding: 18px; }
             QGroupBox {
-                background: white; border: 1px solid #d8e8ed;
-                border-radius: 10px; margin-top: 12px;
-                padding: 12px; font-weight: 600;
+                background: white; border: 1px solid #dce9ef;
+                border-radius: 15px; margin-top: 13px;
+                padding: 15px; font-weight: 700; color: #244a5a;
             }
             QPushButton {
-                background: #167d91; color: white; border: none;
-                border-radius: 7px; padding: 9px 16px; font-weight: 600;
+                background: #147f91; color: white; border: none;
+                border-radius: 9px; padding: 10px 17px; font-weight: 700;
             }
-            QPushButton:hover { background: #116579; }
+            QPushButton:hover { background: #106b7b; }
             QTableWidget {
-                background: white; border: 1px solid #d8e8ed;
-                border-radius: 8px; gridline-color: #e7eff2;
+                background: white; alternate-background-color: #f7fafc;
+                border: 1px solid #e2edf1; border-radius: 10px;
+                gridline-color: transparent; selection-background-color: #dff2f1;
+                selection-color: #164b5b;
             }
             QHeaderView::section {
-                background: #e5f1f4; padding: 9px;
-                border: none; font-weight: 700;
+                background: #edf5f7; color: #547382; padding: 11px 8px;
+                border: none; font-weight: 800;
             }
+            QScrollBar:vertical { background: transparent; width: 9px; margin: 3px; }
+            QScrollBar::handle:vertical { background: #bfd6df; border-radius: 4px; min-height: 28px; }
+            QScrollBar::handle:vertical:hover { background: #7caeb9; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
         """)
         self._build_ui()
         self.refresh()
 
     def _build_ui(self):
-        root = QVBoxLayout(self)
-        root.setContentsMargins(24, 22, 24, 22)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        content = QWidget()
+        content.setObjectName("resultsContent")
+        root = QVBoxLayout(content)
+        root.setContentsMargins(30, 26, 30, 30)
         root.setSpacing(14)
 
         heading = QHBoxLayout()
@@ -67,6 +83,7 @@ class ResultsAnalyticsPage(QWidget):
         root.addLayout(heading)
 
         subtitle = QLabel("Track quiz attempts and understand learning performance.")
+        subtitle.setObjectName("subtitle")
         subtitle.setStyleSheet("color: #66808b;")
         root.addWidget(subtitle)
 
@@ -94,11 +111,13 @@ class ResultsAnalyticsPage(QWidget):
         topic_layout = QVBoxLayout(topic_box)
         self.topic_label = QLabel("No data yet.")
         self.topic_label.setWordWrap(True)
+        self.topic_label.setTextFormat(Qt.TextFormat.RichText)
         topic_layout.addWidget(self.topic_label)
         difficulty_box = QGroupBox("Performance by Difficulty")
         difficulty_layout = QVBoxLayout(difficulty_box)
         self.difficulty_label = QLabel("No data yet.")
         self.difficulty_label.setWordWrap(True)
+        self.difficulty_label.setTextFormat(Qt.TextFormat.RichText)
         difficulty_layout.addWidget(self.difficulty_label)
         analytics.addWidget(topic_box)
         analytics.addWidget(difficulty_box)
@@ -118,6 +137,10 @@ class ResultsAnalyticsPage(QWidget):
             QTableWidget.EditTrigger.NoEditTriggers
         )
         self.history.setAlternatingRowColors(True)
+        self.history.setWordWrap(True)
+        self.history.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
         self.history.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.Stretch
         )
@@ -131,6 +154,9 @@ class ResultsAnalyticsPage(QWidget):
         actions.addWidget(details_button)
         history_layout.addLayout(actions)
         root.addWidget(history_box, 1)
+        root.addStretch(1)
+        scroll.setWidget(content)
+        outer.addWidget(scroll)
 
     def refresh(self):
         try:
@@ -143,27 +169,51 @@ class ResultsAnalyticsPage(QWidget):
 
             topics = data["topic_performance"]
             self.topic_label.setText(
-                "\n".join(
-                    f'{r["topic_name"]}: {r["accuracy"]}% '
-                    f'({r["correct_answers"]}/{r["questions_answered"]})'
-                    for r in topics
-                ) if topics else "No topic performance data yet."
+                self._performance_chart(
+                    topics, lambda r: r["topic_name"], lambda r: r["accuracy"],
+                    lambda r: (r["correct_answers"], r["questions_answered"]),
+                )
             )
 
             difficulty_names = {1: "Easy", 2: "Medium", 3: "Hard"}
             difficulties = data["difficulty_performance"]
             self.difficulty_label.setText(
-                "\n".join(
-                    f'{difficulty_names.get(r["difficulty"], r["difficulty"])}: '
-                    f'{r["accuracy"]}% '
-                    f'({r["correct_answers"]}/{r["questions_answered"]})'
-                    for r in difficulties
-                ) if difficulties else "No difficulty data yet."
+                self._performance_chart(
+                    difficulties,
+                    lambda r: difficulty_names.get(r["difficulty"], r["difficulty"]),
+                    lambda r: r["accuracy"],
+                    lambda r: (r["correct_answers"], r["questions_answered"]),
+                )
             )
 
             self._load_history()
         except Exception as exc:
             QMessageBox.critical(self, "Results & Analytics", str(exc))
+
+    @staticmethod
+    def _performance_chart(rows, get_name, get_score, get_counts):
+        if not rows:
+            return '<div style="color:#8498a1;padding:16px">No performance data yet. Complete a quiz to see your progress.</div>'
+        parts = []
+        for row in rows:
+            try:
+                score = max(0, min(100, float(get_score(row))))
+            except (TypeError, ValueError):
+                score = 0
+            correct, total = get_counts(row)
+            parts.append(
+                '<div style="margin:7px 0 13px">'
+                '<table width="100%" cellspacing="0" cellpadding="0"><tr>'
+                f'<td style="font-size:12px;font-weight:700;color:#294c5b">{escape(str(get_name(row)))}</td>'
+                f'<td align="right" style="font-size:12px;font-weight:800;color:#138b91">{score:.0f}%</td>'
+                '</tr></table>'
+                '<div style="height:8px;background:#eaf1f4;border-radius:5px;margin-top:6px">'
+                f'<div style="height:8px;width:{score:.1f}%;background:#20a99e;border-radius:5px"></div>'
+                '</div>'
+                f'<div style="font-size:10px;color:#82949d;margin-top:3px">{correct} correct of {total}</div>'
+                '</div>'
+            )
+        return ''.join(parts)
 
     def _load_history(self):
         attempts = self.service.get_history()
@@ -222,6 +272,9 @@ class ResultsAnalyticsPage(QWidget):
             QHeaderView.ResizeMode.Stretch
         )
         table.setWordWrap(True)
+        table.verticalHeader().setSectionResizeMode(
+            QHeaderView.ResizeMode.ResizeToContents
+        )
 
         for i, answer in enumerate(data["answers"]):
             chosen = answer["chosen_option"] or "Not answered"

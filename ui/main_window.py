@@ -1,8 +1,9 @@
 import sys
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QPropertyAnimation, QEasingCurve
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QLabel, QStackedWidget, QMessageBox, QFrame
+    QPushButton, QLabel, QStackedWidget, QMessageBox, QFrame,
+    QGraphicsOpacityEffect
 )
 from services.question_service import QuestionService
 from services.results_service import ResultsService
@@ -18,7 +19,7 @@ class QuizForgeMainWindow(QMainWindow):
 
         self.setWindowTitle("QuizForge | Learning & Assessment")
         self.resize(1440, 900)
-        self.setMinimumSize(1100, 720)
+        self.setMinimumSize(1020, 680)
 
         self.question_service = QuestionService()
         self.results_service = ResultsService()
@@ -30,19 +31,19 @@ class QuizForgeMainWindow(QMainWindow):
 
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(245)
+        sidebar.setFixedWidth(272)
         side = QVBoxLayout(sidebar)
-        side.setContentsMargins(18, 28, 18, 22)
-        side.setSpacing(10)
+        side.setContentsMargins(23, 32, 23, 26)
+        side.setSpacing(11)
 
         brand = QLabel("QUIZFORGE")
         brand.setObjectName("brand")
         side.addWidget(brand)
 
-        tagline = QLabel("LEARN  â€¢  PRACTICE  â€¢  IMPROVE")
+        tagline = QLabel("LEARN  |  PRACTICE  |  IMPROVE")
         tagline.setObjectName("tagline")
         side.addWidget(tagline)
-        side.addSpacing(35)
+        side.addSpacing(42)
 
         nav_title = QLabel("WORKSPACE")
         nav_title.setObjectName("sectionLabel")
@@ -65,16 +66,160 @@ class QuizForgeMainWindow(QMainWindow):
             self.analytics_page,
         ]
 
+        # ===== QUIZFORGE_UNIFIED_DESIGN =====
+        unified_theme = """
+            QWidget {
+                color: #243B53;
+                font-family: "Segoe UI";
+                font-size: 12px;
+            }
+
+            QLabel {
+                color: #243B53;
+                background: transparent;
+                font-size: 12px;
+            }
+
+            QFrame {
+                border-radius: 12px;
+            }
+
+            QLineEdit, QTextEdit, QComboBox {
+                background-color: #FFFFFF;
+                color: #20394D;
+                border: 1px solid #D5E2EC;
+                border-radius: 9px;
+                padding: 10px 12px;
+                font-size: 12px;
+                selection-background-color: #0D9488;
+                selection-color: white;
+            }
+
+            QLineEdit:focus, QTextEdit:focus, QComboBox:focus {
+                border: 2px solid #0D9488;
+                background-color: #FFFFFF;
+            }
+
+            QPushButton {
+                background-color: #0D8585;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 9px;
+                padding: 10px 17px;
+                font-size: 12px;
+                font-weight: 600;
+            }
+
+            QPushButton:hover {
+                background-color: #096C70;
+                border: 1px solid #65D6C7;
+            }
+
+            QPushButton:pressed {
+                background-color: #07565D;
+                padding-top: 12px;
+            }
+
+            QPushButton:disabled {
+                background-color: #C7D5DF;
+                color: #718596;
+            }
+
+            QTableWidget {
+                background-color: #FFFFFF;
+                alternate-background-color: #F0F6F9;
+                color: #243B53;
+                border: 1px solid #DCE7EE;
+                border-radius: 10px;
+                gridline-color: #E8EFF4;
+                font-size: 12px;
+                selection-background-color: #D5F1EC;
+                selection-color: #124E52;
+            }
+
+            QTableWidget::item {
+                padding: 9px;
+                border-bottom: 1px solid #EDF2F6;
+            }
+
+            QHeaderView::section {
+                background-color: #E8F1F5;
+                color: #24465A;
+                padding: 11px 8px;
+                border: none;
+                border-bottom: 2px solid #0D9488;
+                font-size: 12px;
+                font-weight: 700;
+            }
+
+            QScrollArea {
+                background: transparent;
+                border: none;
+            }
+
+            QScrollBar:vertical {
+                background: #EAF0F4;
+                width: 10px;
+                margin: 3px;
+                border-radius: 5px;
+            }
+
+            QScrollBar::handle:vertical {
+                background: #A5C7CB;
+                min-height: 30px;
+                border-radius: 5px;
+            }
+
+            QScrollBar::handle:vertical:hover {
+                background: #0D9488;
+            }
+
+            QScrollBar:horizontal {
+                background: #EAF0F4;
+                height: 10px;
+                margin: 3px;
+                border-radius: 5px;
+            }
+
+            QScrollBar::handle:horizontal {
+                background: #A5C7CB;
+                min-width: 30px;
+                border-radius: 5px;
+            }
+
+            QToolTip {
+                background-color: #173B50;
+                color: white;
+                border: 1px solid #3A8290;
+                padding: 7px;
+                border-radius: 6px;
+            }
+        """
+
+        for page in self.pages:
+            page.setStyleSheet(page.styleSheet() + unified_theme)
+
+        self.stack.setStyleSheet("""
+            QStackedWidget {
+                background-color: #EDF3F7;
+                border: none;
+            }
+        """)
+
+        self._page_opacity = QGraphicsOpacityEffect(self.stack)
+        self.stack.setGraphicsEffect(self._page_opacity)
+        self._page_animation = None
+
         self.nav_buttons = []
         navigation = [
-            ("âŒ‚", "Dashboard"),
-            ("â–¤", "Question Bank"),
-            ("â–¶", "Quiz Session"),
-            ("â–¥", "Results & Analytics"),
+            ("01", "Dashboard"),
+            ("02", "Question Bank"),
+            ("03", "Quiz Session"),
+            ("04", "Results & Analytics"),
         ]
 
         for index, (icon, label) in enumerate(navigation):
-            button = QPushButton(f"  {icon}     {label}")
+            button = QPushButton(f"   {icon}       {label}")
             button.setObjectName("navButton")
             button.setCheckable(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -87,7 +232,7 @@ class QuizForgeMainWindow(QMainWindow):
 
         side.addStretch()
 
-        footer = QLabel("QUIZFORGE  â€¢  OFFLINE LEARNING")
+        footer = QLabel("QUIZFORGE  |  OFFLINE LEARNING")
         footer.setObjectName("footer")
         side.addWidget(footer)
 
@@ -99,14 +244,14 @@ class QuizForgeMainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("topHeader")
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(28, 15, 28, 15)
+        header_layout.setContentsMargins(30, 17, 30, 17)
 
         self.page_heading = QLabel("Dashboard")
         self.page_heading.setObjectName("pageHeading")
         header_layout.addWidget(self.page_heading)
         header_layout.addStretch()
 
-        status = QLabel("â—  SYSTEM READY")
+        status = QLabel("●  SYSTEM READY")
         status.setObjectName("status")
         header_layout.addWidget(status)
 
@@ -117,94 +262,110 @@ class QuizForgeMainWindow(QMainWindow):
         root.addWidget(content, 1)
         self.setCentralWidget(central)
 
-        self.quiz_btn = self.nav_buttons[2]
-        self.analytics_btn = self.nav_buttons[3]
-
-        self.dashboard_page.startQuizRequested.connect(lambda: self.navigate(2))
+        self.dashboard_page.startQuizRequested.connect(
+            lambda: self.navigate(2)
+        )
         controller = self.quiz_page.quiz_controller
         controller.sessionFinished.connect(self.refresh_after_quiz)
         controller.navigationLockChanged.connect(self.set_navigation_lock)
 
         self.setStyleSheet("""
             QMainWindow, QWidget {
-                background: #f3f8fa;
+                background: #f4f7fb;
                 color: #183746;
-                font-family: Segoe UI;
+                font-family: "Segoe UI";
             }
             QFrame#sidebar {
-                background: #102f40;
+                background: #102b3a;
                 border: none;
+                border-right: 1px solid #203d4b;
             }
             QLabel#brand {
-                color: white;
-                font-size: 23px;
+                color: #f5fbfd;
+                font-size: 24px;
                 font-weight: 900;
                 letter-spacing: 2px;
             }
             QLabel#tagline {
-                color: #91b7c2;
+                color: #9ab4bf;
                 font-size: 9px;
+                font-weight: 700;
                 letter-spacing: 1px;
             }
             QLabel#sectionLabel {
-                color: #7196a3;
+                color: #7898a5;
                 font-size: 10px;
                 font-weight: 800;
                 letter-spacing: 2px;
             }
             QPushButton#navButton {
                 background: transparent;
-                color: #c4dce3;
+                color: #c0d1d8;
                 border: none;
-                border-radius: 9px;
+                border-radius: 11px;
                 text-align: left;
-                padding: 14px 12px;
+                padding: 15px 12px;
                 font-size: 13px;
-                font-weight: 600;
+                font-weight: 650;
             }
             QPushButton#navButton:hover {
-                background: #1b4858;
+                background: #1b3d4c;
                 color: white;
             }
             QPushButton#navButton:checked {
-                background: #1c5964;
+                background: #1b5962;
                 color: white;
-                border-left: 4px solid #35c3b8;
-                font-weight: 800;
+                border-left: 4px solid #42d3c3;
+                font-weight: 900;
             }
             QPushButton#navButton:disabled {
-                color: #68818b;
+                color: #718792;
             }
             QFrame#topHeader {
                 background: white;
                 border: none;
-                border-bottom: 1px solid #e2ecef;
+                border-bottom: 1px solid #e1eaf0;
             }
             QLabel#pageHeading {
                 color: #173b4b;
-                font-size: 17px;
-                font-weight: 800;
+                font-size: 19px;
+                font-weight: 850;
             }
             QLabel#status {
-                color: #168b7e;
+                background: #e5f6ef;
+                color: #14856e;
+                border-radius: 10px;
+                padding: 8px 12px;
                 font-size: 10px;
                 font-weight: 800;
             }
             QLabel#footer {
-                color: #7196a3;
+                color: #7898a5;
                 font-size: 9px;
+                font-weight: 700;
+                padding-top: 12px;
+                border-top: 1px solid #294653;
             }
         """)
 
         self.navigate(0)
 
     def navigate(self, index):
-        self.dashboard_page.startQuizRequested.connect(lambda: self.navigate(2))
         controller = self.quiz_page.quiz_controller
         if controller.service.is_active and index != 2:
             return
 
         self.stack.setCurrentIndex(index)
+        if self._page_animation is not None:
+            self._page_animation.stop()
+        self._page_animation = QPropertyAnimation(
+            self._page_opacity, b"opacity", self
+        )
+        self._page_animation.setDuration(220)
+        self._page_animation.setStartValue(0.72)
+        self._page_animation.setEndValue(1.0)
+        self._page_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._page_animation.start()
         self.nav_buttons[index].setChecked(True)
 
         headings = [
@@ -234,7 +395,6 @@ class QuizForgeMainWindow(QMainWindow):
             button.setEnabled(not locked or index == 2)
 
     def closeEvent(self, event):
-        self.dashboard_page.startQuizRequested.connect(lambda: self.navigate(2))
         controller = self.quiz_page.quiz_controller
 
         if controller.service.is_active or controller.pending_result is not None:
