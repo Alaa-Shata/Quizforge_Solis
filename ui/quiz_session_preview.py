@@ -1,8 +1,8 @@
-import sys
+﻿import sys
 
 from PySide6.QtWidgets import QApplication, QMainWindow
 
-from quiz_session import QuizSessionPage
+from ui.quiz_session import QuizSessionPage
 
 
 class QuizSessionPreview(QMainWindow):

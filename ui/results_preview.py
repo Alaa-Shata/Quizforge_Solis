@@ -1,4 +1,4 @@
-"""Standalone preview launcher for the M4 Results & Analytics page."""
+﻿"""Standalone preview launcher for M4 Results & Analytics."""
 
 import sys
 from PySide6.QtWidgets import QApplication, QMainWindow
@@ -8,9 +8,9 @@ from ui.results_analytics import ResultsAnalyticsPage
 def main():
     app = QApplication(sys.argv)
     window = QMainWindow()
-    window.setWindowTitle("QuizForge - M4 Results & Analytics")
+    window.setWindowTitle("QuizForge | Results & Analytics")
     window.setCentralWidget(ResultsAnalyticsPage())
-    window.resize(1200, 850)
+    window.resize(1280, 850)
     window.show()
     sys.exit(app.exec())
 
